@@ -47,6 +47,7 @@ function paint(html){
   if (html === painted) return;
   painted = html;
   $("wrap").innerHTML = html;
+  fitAnswer();
 }
 function emptyHtml(title, sub){
   return `<div class="stage-empty"><div class="stencil">${esc(title)}</div><div>${esc(sub)}</div></div>`;
@@ -162,10 +163,39 @@ function questionHtml(s){
     </div>`;
 }
 
-function answerSize(answer){
-  const len = Math.max(String(answer ?? "").length, 1);
-  return Math.max(72, Math.min(300, Math.floor(1760 / (len * .47))));
+// The revealed answer gets the largest size that fits on the paper: below the
+// question and the Declassified stamp, above the paper's bottom padding, with
+// no line wider than the paper. Answers wrap at spaces, so the size has to be
+// measured, not guessed from the character count. The stage is a fixed
+// 1920x1080 canvas, so the result is the same on every screen.
+const ANSWER_MAX = 300, ANSWER_MIN = 40;
+function fitAnswer(){
+  const el = document.querySelector(".reveal-answer");
+  if (!el) return;
+  const paper = el.parentElement;
+  const stem = paper.querySelector(".reveal-stem");
+  const stamp = paper.querySelector(".reveal-stamp");
+  const pad = parseFloat(getComputedStyle(paper).paddingBottom) || 0;
+  const top = Math.max(stem.offsetTop + stem.offsetHeight, stamp.offsetTop + stamp.offsetHeight) + 24;
+  const room = paper.clientHeight - pad - top;
+  // Measure with words kept whole, so a long word shrinks rather than splits.
+  // Splitting mid-word is the last resort, for an answer that fits no other way.
+  el.style.overflowWrap = "normal";
+  const fits = (px) => {
+    el.style.fontSize = px + "px";
+    return el.offsetHeight <= room && el.scrollWidth <= el.clientWidth;
+  };
+  let lo = ANSWER_MIN, hi = ANSWER_MAX;
+  if (fits(hi)) return;
+  while (hi - lo > 2) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (fits(mid)) lo = mid; else hi = mid;
+  }
+  if (!fits(lo)) el.style.overflowWrap = "";
 }
+// Measure again once the stencil font has loaded: the fallback font is a
+// different width, and a reveal painted before the load was sized for it.
+if (document.fonts) document.fonts.load('900 100px "Big Shoulders Stencil"').then(fitAnswer, () => {});
 
 function revealHtml(s){
   const q = s.question;
@@ -185,7 +215,7 @@ function revealHtml(s){
     <div class="stage-col">
       <div class="reveal-paper">
         <div class="reveal-stem">${esc(q.stem)}</div>
-        <div class="reveal-answer" style="font-size:${answerSize(q.answer)}px">${esc(q.answer)}</div>
+        <div class="reveal-answer">${esc(q.answer)}</div>
         <div class="reveal-stamp">Declassified</div>
       </div>
       <div class="reveal-rest">

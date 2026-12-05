@@ -30,6 +30,8 @@ military theme is decorative.*
   </tr>
 </table>
 
+![The reveal on the stage: the answer in big stencil type, stamped Declassified, and the squads that got it](docs/screenshots/reveal.png)
+
 ![Round standings on the stage](docs/screenshots/standings.png)
 
 Two ways to run it: **LAN only** (the default — laptop and phones on the same
