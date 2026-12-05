@@ -17,6 +17,21 @@ military theme is decorative.*
 - **Phone** (`/join` → `/play`) — 4-character room code (or QR), team pick,
   answer in portrait on a phone-sized screen.
 
+![The stage on the TV: a question with four lettered choices, a clock, and how many squads have answered](docs/screenshots/stage.png)
+
+<table>
+  <tr>
+    <td width="70%"><img src="docs/screenshots/console.png" alt="Host console: game controls, the live question with hold-to-peek, answer judging, and squad scores"></td>
+    <td width="30%"><img src="docs/screenshots/phone.png" alt="A team's phone: the question and four choices to tap, then Send it"></td>
+  </tr>
+  <tr>
+    <td>Host console on the laptop</td>
+    <td>A team's phone</td>
+  </tr>
+</table>
+
+![Round standings on the stage](docs/screenshots/standings.png)
+
 Two ways to run it: **LAN only** (the default — laptop and phones on the same
 network, nothing reachable from the internet) or **secured public web** behind a
 Cloudflare Tunnel and a reverse proxy. Game management is protected by an admin
