@@ -290,17 +290,10 @@ class App:
             error = (str(e) if isinstance(e, settings.MissingKeyError)
                      else f"{type(e).__name__}: {e}")
         finally:
-            with _JOBS_LOCK:
-                j = _JOBS[job_id]
-                j["done"] = True
-                if error:
-                    j["error"] = error
-                else:
-                    j["accepted"] = len(accepted)
-                    j["rejected"] = len(rejected)
-                    j["questions"] = accepted
             # Persist the audit trail regardless of outcome. The
             # summary row records the SAME snapshot the generator used.
+            # Written before the job reports done, so anyone who reads the
+            # audit once the status says done finds it there.
             try:
                 self.engine.record_generation(
                     job_id=job_id, game_id=job["game_id"], topic=job["topic"],
@@ -311,6 +304,15 @@ class App:
                     provider=snapshot["provider"])
             except Exception:
                 pass
+            with _JOBS_LOCK:
+                j = _JOBS[job_id]
+                j["done"] = True
+                if error:
+                    j["error"] = error
+                else:
+                    j["accepted"] = len(accepted)
+                    j["rejected"] = len(rejected)
+                    j["questions"] = accepted
 
     def job_status(self, job_id: str) -> dict | None:
         with _JOBS_LOCK:
@@ -493,16 +495,7 @@ class App:
             error = (str(e) if isinstance(e, settings.MissingKeyError)
                      else f"{type(e).__name__}: {e}")
         finally:
-            with _JOBS_LOCK:
-                job["done"] = True
-                job["error"] = error
-                job["accepted"] = len(accepted)
-                job["rejected"] = [
-                    {"stem": (r.get("stem") or "")[:200], "answer": (r.get("answer") or "")[:200],
-                     "reason": r.get("reason", "")} for r in rejected[:100]]
-                job["rounds"] = rounds
-                job["shortfall"] = shortfall
-                job["text"] = job["items"] = None  # pasted content is not kept after the run
+            # Audit first, then report done (see _run_generation).
             try:
                 self.engine.record_generation(
                     job_id=job_id, game_id=None, topic=f"import:{mode}",
@@ -513,6 +506,16 @@ class App:
                     provider=snapshot["provider"])
             except Exception:
                 pass
+            with _JOBS_LOCK:
+                job["done"] = True
+                job["error"] = error
+                job["accepted"] = len(accepted)
+                job["rejected"] = [
+                    {"stem": (r.get("stem") or "")[:200], "answer": (r.get("answer") or "")[:200],
+                     "reason": r.get("reason", "")} for r in rejected[:100]]
+                job["rounds"] = rounds
+                job["shortfall"] = shortfall
+                job["text"] = job["items"] = None  # pasted content is not kept after the run
 
     def import_job_status(self, job_id: str) -> dict | None:
         with _JOBS_LOCK:
