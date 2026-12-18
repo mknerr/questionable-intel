@@ -1079,6 +1079,8 @@ class Handler(BaseHTTPRequestHandler):
                                      int(params.get("delta") or 0),
                                      params.get("reason") or "manual"),
             "set_points": lambda: e.set_points(game_id, int(params.get("points") or 10)),
+            "set_speed_scoring": lambda: e.set_speed_scoring(
+                game_id, params.get("enabled") in (True, 1, "1", "true", "on")),
             "start_clock": lambda: e.start_clock(game_id, params.get("duration")),
             "pause_clock": lambda: e.pause_clock(game_id),
             "extend_clock": lambda: e.extend_clock(game_id, int(params.get("seconds") or 30)),

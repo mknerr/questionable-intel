@@ -119,7 +119,7 @@ function renderQuestion(s){
     <div class="play-track"><div class="play-fill" id="clock-bar"></div></div>
     <div class="play-body">
       <div class="submit-error hidden" id="submit-error" role="alert"></div>
-      <div class="play-meta field-label"><span>Question ${q.position}</span><span id="clock-text"></span></div>
+      <div class="play-meta field-label"><span>Question ${q.position}${s.speed_scoring && q.type === "mc" ? " · Faster = more points" : ""}</span><span id="clock-text"></span></div>
       <div class="play-stem">${esc(q.stem)}</div>
       ${inner}
     </div>`;

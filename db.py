@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS games (
     clock_ends_at      REAL,
     clock_duration     INTEGER NOT NULL DEFAULT 30,
     clock_paused_left  REAL,
+    speed_scoring      INTEGER NOT NULL DEFAULT 0,
     created_at         REAL NOT NULL
 );
 
@@ -73,6 +74,7 @@ CREATE TABLE IF NOT EXISTS answers (
     team_id       INTEGER NOT NULL REFERENCES teams(id),
     answer_text   TEXT NOT NULL,
     is_late       INTEGER NOT NULL DEFAULT 0,
+    speed         REAL,
     submitted_at  REAL NOT NULL,
     UNIQUE(question_id, team_id)
 );
@@ -177,6 +179,7 @@ def init_db(path: str) -> None:
         _migrate_gen_audit(conn)
         _migrate_rounds(conn)
         _migrate_teams(conn)
+        _migrate_speed_scoring(conn)
         conn.commit()
     finally:
         conn.close()
@@ -247,6 +250,20 @@ def _migrate_teams(conn: sqlite3.Connection) -> None:
     existing = {r["name"] for r in conn.execute("PRAGMA table_info(teams)")}
     if "rejoin_pin" not in existing:
         conn.execute("ALTER TABLE teams ADD COLUMN rejoin_pin TEXT")
+
+
+def _migrate_speed_scoring(conn: sqlite3.Connection) -> None:
+    """Add the speed-scoring columns to pre-existing DBs.
+
+    ``games.speed_scoring`` defaults to 0 here so games already on disk keep
+    flat scoring; ``create_game`` turns it on for new games. A NULL
+    ``answers.speed`` scores full points."""
+    games = {r["name"] for r in conn.execute("PRAGMA table_info(games)")}
+    if "speed_scoring" not in games:
+        conn.execute("ALTER TABLE games ADD COLUMN speed_scoring INTEGER NOT NULL DEFAULT 0")
+    answers = {r["name"] for r in conn.execute("PRAGMA table_info(answers)")}
+    if "speed" not in answers:
+        conn.execute("ALTER TABLE answers ADD COLUMN speed REAL")
 
 
 def _migrate_rounds(conn: sqlite3.Connection) -> None:

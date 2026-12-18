@@ -77,6 +77,8 @@
               <span id="q-pos"></span>
               <span id="q-points-label"></span>
               <button class="mini" onclick="openSetPoints()">Set points</button>
+              <button class="mini" id="btn-speed" onclick="toggleSpeed()"
+                      title="Correct multiple-choice answers earn full points instantly, half at the buzzer">Speed scoring</button>
               <span class="answered" id="answered-count"></span>
             </div>
             <div class="q-stem" id="q-stem"></div>
@@ -509,6 +511,9 @@ function render(s){
   // Gold marks whatever the space bar would do next.
   document.querySelectorAll(".bar button").forEach(b => b.classList.toggle("primary", b.id === FORWARD_BUTTON[st]));
 
+  $("btn-speed").textContent = `Speed scoring: ${s.speed_scoring ? "On" : "Off"}`;
+  $("btn-speed").setAttribute("aria-pressed", s.speed_scoring ? "true" : "false");
+
   // clock
   $("clock-readout").textContent = s.clock_running ? (s.clock_remaining + "s") : "Stopped";
 
@@ -517,7 +522,8 @@ function render(s){
   if (q) {
     $("q-pos").textContent = `Question ${q.position}`;
     $("q-stem").textContent = q.stem;
-    $("q-points-label").textContent = `${q.points} points`;
+    const speedRange = s.speed_scoring && q.type === "mc" ? ` (${Math.ceil(q.points/2)}–${q.points} by speed)` : "";
+    $("q-points-label").textContent = `${q.points} points${speedRange}`;
     setList($("q-opts"), (q.options||[]).map((o,i)=>`<div>${optionLetter(i)}. ${esc(o)}</div>`).join(""));
     $("answered-count").textContent = `${s.answered_count} of ${s.teams.length} squads reported`;
     // peek: answer only in JS memory, injected on hold
@@ -597,6 +603,8 @@ async function submitAdlib(){
   await act("adlib", {stem, answer, options, points, type});
   closeAdlib();
 }
+
+function toggleSpeed(){ act("set_speed_scoring", {enabled: !(state && state.speed_scoring)}); }
 
 function openSetPoints(){ $("pts-modal").classList.remove("hidden"); }
 async function submitPoints(){

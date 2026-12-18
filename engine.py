@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import secrets
 import threading
 import time
@@ -50,6 +51,37 @@ MIN_QUESTION_COUNT = 1
 MAX_QUESTION_COUNT = 40
 
 ROUND_STATUSES = ("pending", "generating", "ready", "failed")
+
+
+def speed_points(points: int, speed: float | None) -> int:
+    """Points for a correct answer under speed scoring.
+
+    An instant answer earns the full value; one at the buzzer earns half,
+    falling in a straight line between (Kahoot-style). ``speed`` is the share
+    of the clock left when the answer came in, 0..1; None (an answer recorded
+    before speed scoring existed) earns the full value. Rounds half up, so
+    10 points spans 5..10."""
+    if speed is None:
+        return points
+    speed = min(1.0, max(0.0, speed))
+    return int(math.floor(points * (0.5 + 0.5 * speed) + 0.5))
+
+
+def _speed_fraction(g, now: float) -> float | None:
+    """Share of the question's clock left at *now*, 0..1.
+
+    Measured against ``clock_duration``, the question's length, so pausing
+    doesn't change anyone's score and time added with +30s doesn't count past
+    full. While paused, ``clock_paused_left`` holds the time left (NULL when
+    the clock had already run out)."""
+    full = g["clock_duration"]
+    if not full:
+        return None
+    if g["clock_ends_at"] is not None:
+        left = g["clock_ends_at"] - now
+    else:
+        left = g["clock_paused_left"] or 0
+    return min(1.0, max(0.0, left / full))
 
 
 def validate_rounds_spec(rounds, library_ids: set[int] | None = None) -> list[str]:
@@ -137,8 +169,8 @@ class GameEngine:
                 host_token = secrets.token_urlsafe(32)
                 now = time.time()
                 cur = conn.execute(
-                    "INSERT INTO games(name, code, host_token_hash, state, created_at) "
-                    "VALUES (?, ?, ?, 'lobby', ?)",
+                    "INSERT INTO games(name, code, host_token_hash, state, speed_scoring, "
+                    "created_at) VALUES (?, ?, ?, 'lobby', 1, ?)",
                     (name, code, self._hash(host_token), now),
                 )
                 game_id = cur.lastrowid
@@ -423,12 +455,17 @@ class GameEngine:
             "SELECT * FROM answers WHERE question_id = ? AND is_late = 0",
             (q["id"],)).fetchall()
         ans_by_team = {a["team_id"]: a["answer_text"] for a in answers}
+        speed_by_team = {a["team_id"]: a["speed"] for a in answers}
+        by_speed = bool(conn.execute("SELECT speed_scoring FROM games WHERE id = ?",
+                                     (game_id,)).fetchone()["speed_scoring"])
         event_ids = []
         if q["type"] == "mc":
             correct = norm(q["answer"])
             for t in teams:
                 if t["id"] in ans_by_team and norm(ans_by_team[t["id"]]) == correct:
-                    event_ids.append(self._score(conn, game_id, t["id"], q, q["points"],
+                    pts = (speed_points(q["points"], speed_by_team[t["id"]])
+                           if by_speed else q["points"])
+                    event_ids.append(self._score(conn, game_id, t["id"], q, pts,
                                                  "auto_correct"))
         elif q["type"] == "numeric":
             true_val = _to_float(q["answer"])
@@ -621,6 +658,25 @@ class GameEngine:
             finally:
                 conn.close()
 
+    def set_speed_scoring(self, game_id: int, enabled: bool) -> str | None:
+        """Turn speed scoring on or off. Takes effect at the next reveal."""
+        with self._wlock:
+            conn = self._conn()
+            try:
+                g = conn.execute("SELECT speed_scoring FROM games WHERE id = ?",
+                                 (game_id,)).fetchone()
+                if not g:
+                    return "no such game"
+                conn.execute("UPDATE games SET speed_scoring = ? WHERE id = ?",
+                             (1 if enabled else 0, game_id))
+                self._log(conn, game_id, "speed_scoring",
+                          f"turned speed scoring {'on' if enabled else 'off'}",
+                          {"prev": g["speed_scoring"]})
+                conn.commit()
+                return None
+            finally:
+                conn.close()
+
     def adlib(self, game_id: int, stem: str, answer: str, options: list[str] | None = None,
               points: int = 10, qtype: str = "mc") -> str | None:
         with self._wlock:
@@ -721,15 +777,18 @@ class GameEngine:
                 q = self._current_question(conn, game_id)
                 if not q:
                     return {"ok": False, "reason": "closed"}
-                is_late = (g["clock_ends_at"] is not None and time.time() > g["clock_ends_at"])
                 now = time.time()
+                is_late = (g["clock_ends_at"] is not None and now > g["clock_ends_at"])
+                speed = _speed_fraction(g, now)
+                # A changed answer replaces the old one, time included: speed
+                # counts from the team's final answer.
                 conn.execute(
                     "INSERT INTO answers(question_id, team_id, answer_text, is_late, "
-                    "submitted_at) VALUES (?, ?, ?, ?, ?) "
+                    "speed, submitted_at) VALUES (?, ?, ?, ?, ?, ?) "
                     "ON CONFLICT(question_id, team_id) DO UPDATE SET "
                     "answer_text = excluded.answer_text, is_late = excluded.is_late, "
-                    "submitted_at = excluded.submitted_at",
-                    (q["id"], team_id, answer_text[:500], 1 if is_late else 0, now))
+                    "speed = excluded.speed, submitted_at = excluded.submitted_at",
+                    (q["id"], team_id, answer_text[:500], 1 if is_late else 0, speed, now))
                 conn.commit()
                 return {"ok": True, "is_late": is_late, "question_id": q["id"]}
             finally:
@@ -829,6 +888,9 @@ class GameEngine:
                                  (payload.get("clock_ends_at"),
                                   payload.get("clock_duration"),
                                   payload.get("clock_paused_left"), game_id))
+                elif action == "speed_scoring":
+                    conn.execute("UPDATE games SET speed_scoring = ? WHERE id = ?",
+                                 (payload.get("prev", 0), game_id))
                 elif action == "add_question":
                     self._delete_questions(conn, payload.get("question_ids", []))
                 conn.execute("DELETE FROM action_log WHERE id = ?", (row["id"],))
@@ -965,6 +1027,7 @@ class GameEngine:
         snap = {
             "game_id": g["id"], "name": g["name"], "code": g["code"],
             "state": g["state"], "clock_remaining": remaining, "clock_running": clock_ends is not None,
+            "speed_scoring": bool(g["speed_scoring"]),
             "locked": locked, "teams": teams, "question": qpub,
             "answered_count": answered_count, "round_question_count": round_q_count,
             "current_round_id": g["current_round_id"],
