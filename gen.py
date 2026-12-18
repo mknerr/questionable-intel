@@ -247,6 +247,10 @@ def _request_body(messages: list[dict], model: str, base: str,
     }
     # Thinking models can emit empty output under `format: json`; disable think.
     body["think"] = False
+    # Open WebUI drops the top-level `think` but forwards `params.think` to
+    # Ollama. Without it qwen3.5 through Open WebUI spends every token
+    # reasoning and returns empty content.
+    body["params"] = {"think": False}
     return body
 
 

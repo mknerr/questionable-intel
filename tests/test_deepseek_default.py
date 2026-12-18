@@ -32,7 +32,7 @@ DEEPSEEK_KEYS = {"model", "messages", "stream", "temperature", "max_tokens",
 OPENAI_KEYS = {"model", "messages", "stream", "temperature", "max_tokens",
                "response_format"}
 OLLAMA_KEYS = {"model", "messages", "stream", "temperature", "max_tokens",
-               "reasoning_effort", "format", "options", "think"}
+               "reasoning_effort", "format", "options", "think", "params"}
 
 GOOD = [
     ("Which city is the capital of France?", "Paris",
@@ -261,15 +261,19 @@ class RequestBodyTest(unittest.TestCase):
             self.assertEqual(b["format"], "json")
             self.assertEqual(b["options"], {"num_predict": 777, "temperature": 0.4})
             self.assertIs(b["think"], False)
+            self.assertEqual(b["params"], {"think": False})
             self.assertEqual(b["reasoning_effort"], "none")
             self.assertNotIn("response_format", b)
 
     def test_ollama_body_is_byte_for_byte_the_historical_one(self):
+        # The historical body plus `params.think`, which Open WebUI forwards to
+        # Ollama in place of the top-level `think` it drops.
         legacy = {
             "model": "m", "messages": [{"role": "user", "content": "x"}],
             "temperature": 0.4, "stream": False, "format": "json",
             "options": {"num_predict": 55, "temperature": 0.4},
-            "max_tokens": 55, "reasoning_effort": "none", "think": False}
+            "max_tokens": 55, "reasoning_effort": "none", "think": False,
+            "params": {"think": False}}
         now = gen._request_body([{"role": "user", "content": "x"}], "m",
                                 "http://host.docker.internal:11434/v1", 55)
         self.assertEqual(json.dumps(now), json.dumps(legacy))
