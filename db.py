@@ -11,6 +11,10 @@ import sqlite3
 
 DEFAULT_CLOCK_SECONDS = 30
 
+# Points a question is worth when nobody sets a value. The schema's DEFAULT
+# below matches it, but every insert passes a value explicitly.
+DEFAULT_POINTS = 100
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS games (
     id                 INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,7 +62,7 @@ CREATE TABLE IF NOT EXISTS questions (
     stem         TEXT NOT NULL,
     options      TEXT,
     answer       TEXT NOT NULL,
-    points       INTEGER NOT NULL DEFAULT 10,
+    points       INTEGER NOT NULL DEFAULT 100,
     media_type   TEXT NOT NULL DEFAULT 'none',
     media_url    TEXT,
     source       TEXT NOT NULL DEFAULT 'generated',
@@ -139,7 +143,7 @@ CREATE TABLE IF NOT EXISTS library_questions (
     stem             TEXT NOT NULL,
     options          TEXT,
     answer           TEXT NOT NULL,
-    points           INTEGER NOT NULL DEFAULT 10,
+    points           INTEGER NOT NULL DEFAULT 100,
     media_type       TEXT NOT NULL DEFAULT 'none',
     media_url        TEXT,
     source           TEXT NOT NULL DEFAULT 'generated',

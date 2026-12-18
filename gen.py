@@ -20,6 +20,7 @@ import secrets
 import time
 import urllib.parse
 
+import db
 import netutil
 
 DEFAULT_BASE = "https://api.deepseek.com"
@@ -640,7 +641,7 @@ def _verify_completion(item: dict, reply, pool_keys: set[str]) -> tuple[dict | N
             return None, "volatile:no_year_anchor", written
 
     row = {"stem": stem, "options": options, "answer": answer, "type": "mc",
-           "points": item.get("points") or 10, "category": item.get("category"),
+           "points": item.get("points") or db.DEFAULT_POINTS, "category": item.get("category"),
            "source": "imported" if host_stem and host_answer else "generated"}
     if confidence in CONFIDENCE_LEVELS:
         row["confidence"] = confidence

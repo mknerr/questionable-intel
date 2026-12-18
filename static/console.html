@@ -231,7 +231,7 @@
       <label for="ad-options">Options (comma-separated, multiple-choice; leave blank for typed)</label>
       <input id="ad-options" placeholder="A, B, C, D">
       <label for="ad-points">Points</label>
-      <input id="ad-points" type="number" value="10">
+      <input id="ad-points" type="number" value="100">
       <div class="modal-actions">
         <button class="mini primary" onclick="submitAdlib()">Start question ⏎</button>
         <button class="mini" onclick="closeAdlib()">Cancel</button>
@@ -244,7 +244,7 @@
     <div class="modal">
       <h2>Question point value</h2>
       <label for="pts-value">Points</label>
-      <input id="pts-value" type="number" value="10">
+      <input id="pts-value" type="number" value="100">
       <div class="modal-actions">
         <button class="mini primary" onclick="submitPoints()">Set</button>
         <button class="mini" onclick="document.getElementById('pts-modal').classList.add('hidden')">Cancel</button>
@@ -546,10 +546,10 @@ function render(s){
       <span class="team-name">${esc(t.name)}<span class="team-pin" title="Rejoin PIN">PIN ${esc(t.rejoin_pin || "—")}</span></span>
       <span class="score-pill">${t.total}</span>
       <div class="adjust">
-        <button aria-label="Add 1 to ${esc(t.name)}" onclick="award(${t.id},1)">+1</button>
-        <button aria-label="Add 5 to ${esc(t.name)}" onclick="award(${t.id},5)">+5</button>
         <button aria-label="Add 10 to ${esc(t.name)}" onclick="award(${t.id},10)">+10</button>
-        <button aria-label="Take 5 from ${esc(t.name)}" onclick="award(${t.id},-5)">−5</button>
+        <button aria-label="Add 50 to ${esc(t.name)}" onclick="award(${t.id},50)">+50</button>
+        <button aria-label="Add 100 to ${esc(t.name)}" onclick="award(${t.id},100)">+100</button>
+        <button aria-label="Take 50 from ${esc(t.name)}" onclick="award(${t.id},-50)">−50</button>
       </div>
     </div>`).join(""));
 
@@ -596,7 +596,7 @@ async function submitAdlib(){
   const stem = $("ad-stem").value.trim();
   const answer = $("ad-answer").value.trim();
   const optsRaw = $("ad-options").value.trim();
-  const points = parseInt($("ad-points").value, 10) || 10;
+  const points = parseInt($("ad-points").value, 10) || 100;
   if (!stem || !answer) { alert("Question text and answer are required"); return; }
   let options = null, type = "text";
   if (optsRaw) { options = optsRaw.split(",").map(s=>s.trim()).filter(Boolean); type = "mc"; }
@@ -608,7 +608,7 @@ function toggleSpeed(){ act("set_speed_scoring", {enabled: !(state && state.spee
 
 function openSetPoints(){ $("pts-modal").classList.remove("hidden"); }
 async function submitPoints(){
-  const p = parseInt($("pts-value").value, 10) || 10;
+  const p = parseInt($("pts-value").value, 10) || 100;
   await act("set_points", {points: p});
   $("pts-modal").classList.add("hidden");
 }

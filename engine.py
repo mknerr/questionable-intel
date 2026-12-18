@@ -60,7 +60,7 @@ def speed_points(points: int, speed: float | None) -> int:
     falling in a straight line between (Kahoot-style). ``speed`` is the share
     of the clock left when the answer came in, 0..1; None (an answer recorded
     before speed scoring existed) earns the full value. Rounds half up, so
-    10 points spans 5..10."""
+    100 points spans 50..100."""
     if speed is None:
         return points
     speed = min(1.0, max(0.0, speed))
@@ -319,7 +319,7 @@ class GameEngine:
                 "options, answer, points, media_type, media_url, source, confidence, "
                 "status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?, 'ready', ?)",
                 (game_id, round_id, pos, qtype, q["stem"], options, q["answer"],
-                 int(q.get("points", 10)), q.get("media_type", "none"),
+                 int(q.get("points", db.DEFAULT_POINTS)), q.get("media_type", "none"),
                  q.get("media_url"), q.get("source", "authored"),
                  q.get("confidence"), time.time()),
             )
@@ -678,7 +678,7 @@ class GameEngine:
                 conn.close()
 
     def adlib(self, game_id: int, stem: str, answer: str, options: list[str] | None = None,
-              points: int = 10, qtype: str = "mc") -> str | None:
+              points: int = db.DEFAULT_POINTS, qtype: str = "mc") -> str | None:
         with self._wlock:
             conn = self._conn()
             try:
@@ -1187,7 +1187,7 @@ class GameEngine:
                         "source, confidence, status, created_at) "
                         "VALUES (?,?,?,?,?,?,?,?,?,?,?, 'ready', ?)",
                         (lr_id, i + 1, q.get("type", "mc"), q["stem"], options,
-                         q["answer"], int(q.get("points", 10)),
+                         q["answer"], int(q.get("points", db.DEFAULT_POINTS)),
                          q.get("media_type", "none"), q.get("media_url"),
                          q.get("source", source), q.get("confidence"), time.time()))
                 conn.commit()

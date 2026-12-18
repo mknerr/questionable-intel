@@ -51,6 +51,16 @@ class ScoringTest(unittest.TestCase):
         self.e.reveal(self.game_id)
         self.assertEqual(self.e.team_totals(self.game_id).get(self.team_a, 0), 25)
 
+    def test_default_points_is_100(self):
+        self.e.add_questions(self.game_id, [{
+            "stem": "2+2?", "answer": "4", "options": ["1", "2", "3", "4"], "type": "mc"}])
+        self.e.start_game(self.game_id)
+        snap = self.e.snapshot(self.game_id, "host", self.host)
+        self.assertEqual(snap["question"]["points"], 100)
+        self.e.adlib(self.game_id, "3+3?", "6", ["5", "6", "7", "8"])
+        snap = self.e.snapshot(self.game_id, "host", self.host)
+        self.assertEqual(snap["question"]["points"], 100)
+
     def test_manual_override_and_undo(self):
         self.e.award(self.game_id, self.team_a, 30, "manual")
         self.assertEqual(self.e.team_totals(self.game_id).get(self.team_a, 0), 30)

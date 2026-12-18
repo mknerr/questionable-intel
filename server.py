@@ -1078,7 +1078,7 @@ class Handler(BaseHTTPRequestHandler):
             "award": lambda: e.award(game_id, int(params.get("team_id") or 0),
                                      int(params.get("delta") or 0),
                                      params.get("reason") or "manual"),
-            "set_points": lambda: e.set_points(game_id, int(params.get("points") or 10)),
+            "set_points": lambda: e.set_points(game_id, int(params.get("points") or db.DEFAULT_POINTS)),
             "set_speed_scoring": lambda: e.set_speed_scoring(
                 game_id, params.get("enabled") in (True, 1, "1", "true", "on")),
             "start_clock": lambda: e.start_clock(game_id, params.get("duration")),
@@ -1087,11 +1087,11 @@ class Handler(BaseHTTPRequestHandler):
             "adlib": lambda: e.adlib(game_id, params.get("stem") or "",
                                      params.get("answer") or "",
                                      params.get("options"),
-                                     int(params.get("points") or 10),
+                                     int(params.get("points") or db.DEFAULT_POINTS),
                                      params.get("type") or "mc"),
             "add_question": lambda: e.add_question(game_id, {
                 "stem": params.get("stem") or "", "answer": params.get("answer") or "",
-                "options": params.get("options"), "points": int(params.get("points") or 10),
+                "options": params.get("options"), "points": int(params.get("points") or db.DEFAULT_POINTS),
                 "type": params.get("type") or "mc", "source": "authored"}),
         }.get(action, lambda: "unknown action")()
 
