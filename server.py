@@ -624,7 +624,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", ""):
             self._redirect("/console")
         elif path in ("/console", "/stage", "/join", "/play"):
-            self._serve_static(path.lstrip("/") + ".html")
+            self._serve_static(path.lstrip("/") + ".html", themed=True)
         elif path.startswith("/static/"):
             self._serve_static(path[len("/static/"):])
         elif path == "/qr":
@@ -698,7 +698,7 @@ class Handler(BaseHTTPRequestHandler):
             payload["errors"] = errors
         _json(self, payload, status)
 
-    def _serve_static(self, rel: str):
+    def _serve_static(self, rel: str, themed: bool = False):
         # Percent-decode first (so %2e%2e / %2f forms are caught too),
         # reject any traversal segment outright, then contain by resolving both
         # paths to real paths and requiring the result to stay under STATIC_DIR.
@@ -716,6 +716,11 @@ class Handler(BaseHTTPRequestHandler):
             ctype = "application/javascript"
         with open(full, "rb") as f:
             data = f.read()
+        if themed:
+            # Set before first paint, so a page never flashes the other theme.
+            theme = settings.get_theme(self.app.engine.db_path)
+            data = data.replace(b'<html lang="en">',
+                                f'<html lang="en" data-theme="{theme}">'.encode(), 1)
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
@@ -896,6 +901,7 @@ class Handler(BaseHTTPRequestHandler):
         # request Host for direct-LAN play) so the stage can render QR/join
         # links against the correct origin.
         snap["join_url"] = _join_url(snap["code"], self.headers.get("Host"))
+        snap["theme"] = settings.get_theme(self.app.engine.db_path)
         _json(self, snap)
 
     def _api_gen_status(self, qs: dict):
@@ -1081,6 +1087,7 @@ class Handler(BaseHTTPRequestHandler):
             "set_points": lambda: e.set_points(game_id, int(params.get("points") or db.DEFAULT_POINTS)),
             "set_speed_scoring": lambda: e.set_speed_scoring(
                 game_id, params.get("enabled") in (True, 1, "1", "true", "on")),
+            "set_theme": lambda: settings.set_theme(e.db_path, params.get("theme")),
             "start_clock": lambda: e.start_clock(game_id, params.get("duration")),
             "pause_clock": lambda: e.pause_clock(game_id),
             "extend_clock": lambda: e.extend_clock(game_id, int(params.get("seconds") or 30)),

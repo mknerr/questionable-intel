@@ -1,4 +1,61 @@
-/* Questionable Intel: shared squad guidons and phonetic helpers (no build step). */
+/* Questionable Intel: themes, team markers and phonetic helpers (no build step). */
+
+// A theme is a set of colors in style.css ([data-theme="..."]) plus the words
+// here. Ids match THEMES in settings.py. The server puts the current one on
+// <html data-theme>, and /api/state carries it so open pages can follow.
+const THEMES = {army: "Army", classic: "Classic"};
+const WORDS = {
+  army: {
+    unit: "squad", units: "squads", Unit: "Squad",
+    joinPageTitle: "Report in — Questionable Intel", joinBtn: "Report in",
+    whichUnit: "Which squad were you?", newUnit: "Or stand up a new squad",
+    nameUnit: "Name your squad", unitName: "Squad name",
+    scan: "Scan to report in", inLobby: "in formation",
+    lobbyFoot: "The host starts when everyone has reported in.",
+    band: "Classified until reveal", stamp: "Declassified", answered: "reported",
+    roundBoard: "standings", finalBoard: "Order of Merit",
+    lobbyHead: "Formed up", lobbyLine: "You're in. Watch the TV.",
+    locked: "Roger", standBy: "Stand by. Watch the TV for the reveal.", send: "Send it",
+    right: "Go", wrong: "No go", cheer: "Hooah! ", consolation: "Drive on. Next one's yours.",
+    unitsAndScores: "Squads and scores",
+    judgeHint: "One tap each, or press 1–8 to mark a squad right.",
+  },
+  classic: {
+    unit: "team", units: "teams", Unit: "Team",
+    joinPageTitle: "Join — Questionable Intel", joinBtn: "Join",
+    whichUnit: "Which team were you?", newUnit: "Or start a new team",
+    nameUnit: "Name your team", unitName: "Team name",
+    scan: "Scan to join", inLobby: "in",
+    lobbyFoot: "The host starts when everyone has joined.",
+    band: "", stamp: "", answered: "answered",
+    roundBoard: "scoreboard", finalBoard: "Final standings",
+    lobbyHead: "You're in", lobbyLine: "Watch the TV.",
+    locked: "Locked in", standBy: "Watch the TV for the reveal.", send: "Submit",
+    right: "You got it!", wrong: "Not this time", cheer: "", consolation: "Next one's yours.",
+    unitsAndScores: "Teams and scores",
+    judgeHint: "One tap each, or press 1–8 to mark a team right.",
+  },
+};
+
+function theme(){
+  const t = document.documentElement.dataset.theme;
+  return WORDS[t] ? t : "army";
+}
+function word(key){ return WORDS[theme()][key]; }
+
+// Fill static markup: data-w sets the text, data-w-placeholder the placeholder.
+function fillWords(){
+  document.querySelectorAll("[data-w]").forEach(el => { el.textContent = word(el.dataset.w); });
+  document.querySelectorAll("[data-w-placeholder]").forEach(el => { el.placeholder = word(el.dataset.wPlaceholder); });
+}
+// Switch an open page. Returns true when the theme changed, so the caller redraws.
+function setTheme(id){
+  if (!WORDS[id] || id === theme()) return false;
+  document.documentElement.dataset.theme = id;
+  fillWords();
+  return true;
+}
+document.addEventListener("DOMContentLoaded", fillWords);
 
 // Okabe-Ito colors stay colorblind-safe; each squad also gets its own charge.
 const SQUAD_COLORS = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#8B5A2B"];
@@ -28,6 +85,7 @@ function squadCharge(i){ return SQUAD_CHARGES[squadIndex(i)]; }
 
 function guidon(i, width){
   const w = width || 64;
+  if (theme() === "classic") return badge(i, Math.round(w * 56 / 64));
   return `<svg class="guidon" width="${w}" height="${Math.round(w * 56 / 64)}" viewBox="0 0 64 56" aria-hidden="true">
     <rect x="3" y="2" width="4" height="52" fill="#E6DEC2"></rect>
     <path d="M7 8H61L49 26L61 44H7Z" fill="${squadColor(i)}" stroke="#F4F0E0" stroke-width="2"></path>
@@ -35,9 +93,18 @@ function guidon(i, width){
   </svg>`;
 }
 
+// Classic theme: the same color and shape on a plain round badge.
+function badge(i, size){
+  return `<svg class="guidon" width="${size}" height="${size}" viewBox="0 0 48 50" aria-hidden="true">
+    <circle cx="24" cy="25" r="24" fill="${squadColor(i)}"></circle>
+    <path d="${squadCharge(i)}" fill="${squadInk(i)}"></path>
+  </svg>`;
+}
+
 function optionLetter(i){ return "ABCDEFGH"[i] || String(i + 1); }
-function optionWord(i){ return PHONETIC[optionLetter(i)] || ""; }
+function optionWord(i){ return theme() === "classic" ? "" : PHONETIC[optionLetter(i)] || ""; }
 function phoneticCode(code){
+  if (theme() === "classic") return "";
   return String(code || "").toUpperCase().split("").map(c => PHONETIC[c] || c).join(" · ");
 }
 

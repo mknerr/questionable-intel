@@ -65,6 +65,7 @@ async function poll(){
 }
 
 function render(s){
+  if (setTheme(s.theme)) painted = null;
   if (s.state === "lobby") return paint(lobbyHtml(s));
   if (s.state === "question") return paint(questionHtml(s));
   if (s.state === "revealed") return paint(revealHtml(s));
@@ -83,7 +84,7 @@ function lobbyHtml(s){
       <div class="form-box">
         <div class="form-row">
           <div class="form-qr"><img src="/qr?code=${encodeURIComponent(s.code)}" alt="QR code to join"></div>
-          <div class="form-scan">Scan to report in</div>
+          <div class="form-scan">${word("scan")}</div>
         </div>
         <div class="form-cell">
           <div class="form-label">Room code</div>
@@ -98,11 +99,11 @@ function lobbyHtml(s){
     </div>
     <div class="lobby-main">
       <div class="lobby-name">${esc(s.name)}</div>
-      <div class="lobby-count">${n ? plural(n, "squad") + " in formation" : "Waiting for the first squad"}</div>
+      <div class="lobby-count">${n ? plural(n, word("unit")) + " " + word("inLobby") : "Waiting for the first " + word("unit")}</div>
       <div class="squad-grid ${n > 12 ? "many" : ""}">${s.teams.map(t => `
         <div class="squad-card">${guidon(t.color_index, n > 12 ? 56 : 91)}<span>${esc(t.name)}</span></div>`).join("")}
       </div>
-      <div class="lobby-foot">The host starts when everyone has reported in.</div>
+      <div class="lobby-foot">${word("lobbyFoot")}</div>
     </div>`;
 }
 
@@ -144,7 +145,7 @@ function questionHtml(s){
   const pips = s.teams.map((t,i)=>`<div class="pip ${i < s.answered_count ? "on" : ""}"></div>`).join("");
   return `
     <div class="stage-col">
-      <div class="stage-band">Classified until reveal</div>
+      <div class="stage-band">${word("band")}</div>
       <div class="stage-body">
         <div class="stage-head">
           <div class="stage-qnum">Question ${q.position}${count}</div>
@@ -156,7 +157,7 @@ function questionHtml(s){
         <div class="stage-foot">
           <div class="stage-report">
             <div class="pips">${pips}</div>
-            <span>${s.answered_count} of ${plural(s.teams.length, "squad")} reported</span>
+            <span>${s.answered_count} of ${plural(s.teams.length, word("unit"))} ${word("answered")}</span>
           </div>
           ${clockHtml(s)}
         </div>
@@ -211,14 +212,14 @@ function revealHtml(s){
       <span class="delta">+${r.delta}</span>
     </div>`).join("");
   const count = got.length
-    ? `${got.length} of ${plural(s.teams.length, "squad")} got it`
-    : "No squad got it";
+    ? `${got.length} of ${plural(s.teams.length, word("unit"))} got it`
+    : `No ${word("unit")} got it`;
   return `
     <div class="stage-col">
       <div class="reveal-paper">
         <div class="reveal-stem">${esc(q.stem)}</div>
         <div class="reveal-answer">${esc(q.answer)}</div>
-        <div class="reveal-stamp">Declassified</div>
+        <div class="reveal-stamp">${word("stamp")}</div>
       </div>
       <div class="reveal-rest">
         <div class="reveal-count">${count}</div>
@@ -263,7 +264,7 @@ function scoreboardHtml(s){
   const rows = sorted.map((t,i)=>scoreRow(t, i+1, n > 14 ? 44 : 66, movementFor(s,t,idx))).join("");
   return `
     <div class="board">
-      <h1 class="board-title">Round ${idx+1} standings</h1>
+      <h1 class="board-title">Round ${idx+1} ${word("roundBoard")}</h1>
       <div class="board-list ${listCls}">${rows}</div>
     </div>`;
 }
@@ -275,10 +276,10 @@ function standingsHtml(s){
   const order = top3.length >= 2 ? [top3[1], top3[0], ...top3.slice(2)] : top3;
   const poles = order.map(({t, place, height})=>`
     <div class="pole" style="height:${height}px">
-      <svg class="pole-flag" width="336" height="184" viewBox="0 0 336 184" aria-hidden="true">
+      ${theme() === "classic" ? guidon(t.color_index, 160) : `<svg class="pole-flag" width="336" height="184" viewBox="0 0 336 184" aria-hidden="true">
         <polygon points="0,0 336,0 276,92 336,184 0,184" fill="${squadColor(t.color_index)}"></polygon>
         <svg x="40" y="26" width="113" height="132" viewBox="0 0 48 56"><path d="${squadCharge(t.color_index)}" fill="${squadInk(t.color_index)}"></path></svg>
-      </svg>
+      </svg>`}
       <div class="pole-text">
         <div class="pole-place">${place}</div>
         <div class="pole-name">${esc(t.name)}</div>
@@ -291,7 +292,7 @@ function standingsHtml(s){
     <div class="standings">
       <div class="poles">${poles}</div>
       <div class="merit ${compact ? "tight" : ""}">
-        <h1 class="board-title">Order of Merit</h1>
+        <h1 class="board-title">${word("finalBoard")}</h1>
         <div class="board-list ${compact ? "compact" : ""}">${rest.map((t,i)=>scoreRow(t, i+4, compact ? 44 : 66)).join("")}</div>
       </div>
     </div>`;

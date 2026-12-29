@@ -83,6 +83,11 @@ management, and start a game. Phones on the same network use the laptop's LAN
 address instead of `localhost` (for example `http://192.168.1.20:8130/join`);
 the stage's QR code does this for them.
 
+**Themes.** Pick **Army** or **Classic** (plain navy and gold, no military
+wording) from the Theme menu at the top of the console. It changes the TV, every
+phone and the console within a couple of seconds, applies to all games on the
+server, and stays set until you change it.
+
 ## Quick start (no Docker)
 
 Requires Python 3.11 or newer. There are no third-party packages to install.

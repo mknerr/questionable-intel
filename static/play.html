@@ -59,6 +59,7 @@ function paint(key, html){
 }
 
 function render(s){
+  if (setTheme(s.theme)) painted = null;
   if (s.state === "lobby") { renderLobby(s); return; }
   if (s.state === "question") { renderQuestion(s); return; }
   if (s.state === "revealed") { renderReveal(s); return; }
@@ -75,7 +76,7 @@ function tagHtml(s){
   return `<div class="dog-tag">
     <div class="hole"></div>
     <div class="lines">
-      <div>${esc(me ? me.name : "Squad")}</div>
+      <div>${esc(me ? me.name : word("Unit"))}</div>
       <div>${placeText(s)} · ${total} pts</div>
       ${s.my_pin ? `<div title="Use this PIN to rejoin from another phone">PIN ${esc(s.my_pin)}</div>` : ""}
     </div>
@@ -90,12 +91,12 @@ function renderLobby(s){
     <div class="tag-slot" id="tag"></div>
     <div class="play-body">
       <div class="center-state">
-        <div class="stencil">Formed up</div>
-        <div class="line">You're in. Watch the TV.</div>
+        <div class="stencil">${word("lobbyHead")}</div>
+        <div class="line">${word("lobbyLine")}</div>
         <div class="sub">Waiting for the host to start.</div>
       </div>
-      ${s.my_pin ? `<div class="small-muted">Your squad PIN is <b>${esc(s.my_pin)}</b>. You'll need it to rejoin from a different phone.</div>` : ""}
-      <label class="field-label" for="rename">Squad name (edit until the game starts)</label>
+      ${s.my_pin ? `<div class="small-muted">Your ${word("unit")} PIN is <b>${esc(s.my_pin)}</b>. You'll need it to rejoin from a different phone.</div>` : ""}
+      <label class="field-label" for="rename">${word("unitName")} (edit until the game starts)</label>
       <div class="rename-row">
         <input id="rename" class="name-input" value="${esc(me?me.name:"")}" maxlength="40">
         <button onclick="doRename()">Save</button>
@@ -105,7 +106,7 @@ function renderLobby(s){
 }
 
 function doRename(){
-  const name = $("rename").value.trim() || "Squad";
+  const name = $("rename").value.trim() || word("Unit");
   post("/api/team/rename", {join_token: teamToken(), name}).then(()=>{
     localStorage.setItem(TNAME, name);
   });
@@ -130,9 +131,9 @@ function renderQuestion(s){
     const sent = s.my_answer ? s.my_answer.answer_text : null;
     paint(`q:${q.id}:locked:${sent}`, shell(`
       <div class="center-state">
-        <div class="stencil">Roger</div>
+        <div class="stencil">${word("locked")}</div>
         <div class="line">${sent != null ? "Answer received: " + esc(sent) : "Sending…"}</div>
-        <div class="sub">Stand by. Watch the TV for the reveal.</div>
+        <div class="sub">${word("standBy")}</div>
       </div>`));
   } else {
     let controls = "";
@@ -143,13 +144,13 @@ function renderQuestion(s){
           <span class="tab"><span class="letter">${optionLetter(i)}</span><span class="word">${optionWord(i)}</span></span>
           <span class="text">${esc(o)}</span>
         </button>`).join("");
-      controls += `<button class="phone-btn play-submit" onclick="submitMC()" ${saved === null ? "disabled":""}>Send it</button>`;
+      controls += `<button class="phone-btn play-submit" onclick="submitMC()" ${saved === null ? "disabled":""}>${word("send")}</button>`;
     } else if (q.type === "numeric") {
       controls = `<input id="num" type="text" inputmode="decimal" class="text-field" placeholder="Your number" aria-label="Your number" oninput="saveDraft(${q.id}, this.value)" value="${esc(draft(q.id)||"")}">
-        <button class="phone-btn" onclick="submitNumeric()">Send it</button>`;
+        <button class="phone-btn" onclick="submitNumeric()">${word("send")}</button>`;
     } else {
       controls = `<input id="txt" type="text" class="text-field" placeholder="Your answer" aria-label="Your answer" autocomplete="off" oninput="saveDraft(${q.id}, this.value)" value="${esc(draft(q.id)||"")}">
-        <button class="phone-btn" onclick="submitText()">Send it</button>`;
+        <button class="phone-btn" onclick="submitText()">${word("send")}</button>`;
     }
     paint(`q:${q.id}:open`, shell(controls));
   }
@@ -227,7 +228,7 @@ async function submitNumeric(){
 
 function totalsHtml(s, label){
   const me = myTeam(s);
-  const pin = s.my_pin ? `<div class="small-muted result-pin">Squad PIN ${esc(s.my_pin)}</div>` : "";
+  const pin = s.my_pin ? `<div class="small-muted result-pin">${word("Unit")} PIN ${esc(s.my_pin)}</div>` : "";
   return `${pin}<div class="result-total"><span>${label}</span><b>${me ? me.total : 0} pts</b></div>`;
 }
 
@@ -237,15 +238,15 @@ function renderReveal(s){
   const delta = s.my_delta || 0;
   const q = s.question;
   // Typed answers are scored by the host's taps, so a miss may not be final yet.
-  const sub = go ? `Hooah! +${delta} ${delta === 1 ? "point" : "points"}`
+  const sub = go ? `${word("cheer")}+${delta} ${delta === 1 ? "point" : "points"}`
     : (q && q.type === "text") ? "The host may still be judging."
-    : "Drive on. Next one's yours.";
+    : word("consolation");
   const answer = q && q.answer != null
     ? `<div class="field-label">The answer</div><div class="result-answer">${esc(q.answer)}</div>` : "";
   const html = `
     <div class="result-field ${go ? "go" : ""}">
-      <div class="result-team">${esc(me ? me.name : "Squad")}</div>
-      <div class="result-head">${go ? "Go" : "No go"}</div>
+      <div class="result-team">${esc(me ? me.name : word("Unit"))}</div>
+      <div class="result-head">${word(go ? "right" : "wrong")}</div>
       <div class="result-sub">${sub}</div>
     </div>
     <div class="result-rest">${answer}${totalsHtml(s, placeText(s))}</div>`;
@@ -256,7 +257,7 @@ function renderRoundEnd(s){
   const me = myTeam(s);
   const html = `
     <div class="result-field ${myPlace(s)===1 ? "go" : ""}">
-      <div class="result-team">${esc(me ? me.name : "Squad")}</div>
+      <div class="result-team">${esc(me ? me.name : word("Unit"))}</div>
       <div class="result-head small">Round over</div>
       <div class="result-sub">${placeText(s)}</div>
     </div>
@@ -271,8 +272,8 @@ function renderFinal(s){
   const me = myTeam(s);
   const html = `
     <div class="result-field ${myPlace(s)===1 ? "go" : ""}">
-      <div class="result-team">${esc(me ? me.name : "Squad")}</div>
-      <div class="result-head small">Order of Merit</div>
+      <div class="result-team">${esc(me ? me.name : word("Unit"))}</div>
+      <div class="result-head small">${word("finalBoard")}</div>
       <div class="result-sub">${placeText(s)}</div>
     </div>
     <div class="result-rest">${totalsHtml(s, "Final score")}</div>`;

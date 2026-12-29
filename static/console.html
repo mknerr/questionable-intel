@@ -43,7 +43,7 @@
     </div>
     <div id="prev-games" class="gate-section hidden">
       <h2>Previous games</h2>
-      <div class="small-muted gate-note">Selecting a game <b>rotates its host token</b>: the old host token stops working and you get a new one. Deleting removes the game and its squads, scores, and questions. Saved library rounds are kept.</div>
+      <div class="small-muted gate-note">Selecting a game <b>rotates its host token</b>: the old host token stops working and you get a new one. Deleting removes the game and its <span data-w="units">squads</span>, scores, and questions. Saved library rounds are kept.</div>
       <div id="prev-games-list"></div>
     </div>
   </div>
@@ -55,6 +55,10 @@
       <div class="console-meta">Room code <span class="console-code" id="code"></span></div>
       <div class="console-meta">Game <span id="gid"></span></div>
       <div class="console-state" id="state-label"></div>
+      <label class="theme-pick">Theme
+        <select id="theme-pick" onchange="act('set_theme', {theme: this.value}); this.blur()"
+                title="Changes the TV, every phone and this console"></select>
+      </label>
       <a href="#" id="stage-link" target="_blank" rel="noopener">Open stage</a>
       <button class="linkish" onclick="showGate()">Manage games</button>
     </div>
@@ -96,7 +100,7 @@
 
           <section class="panel hidden" id="judge-panel">
             <h2>Judge answers</h2>
-            <div class="small-muted">One tap each, or press 1–8 to mark a squad right.</div>
+            <div class="small-muted" data-w="judgeHint">One tap each, or press 1–8 to mark a squad right.</div>
             <div id="judge-list" style="margin-top:10px"></div>
           </section>
 
@@ -214,7 +218,7 @@
         </div>
 
         <section class="panel console-side">
-          <h2>Squads and scores</h2>
+          <h2 data-w="unitsAndScores">Squads and scores</h2>
           <div id="team-list"></div>
         </section>
       </div>
@@ -260,6 +264,8 @@ const STATE_LABELS = {lobby: "In the lobby", question: "Question live", revealed
   round_end: "Round over", final: "Final standings", finished: "Finished"};
 const FORWARD_BUTTON = {lobby: "btn-start", question: "btn-reveal", revealed: "btn-next",
   round_end: "btn-next-round", final: "btn-finish"};
+document.getElementById("theme-pick").innerHTML =
+  Object.entries(THEMES).map(([id, label]) => `<option value="${id}">${label}</option>`).join("");
 let state = null, lastCode = null;
 let adminToken = "";          // page-session only; never stored
 let libraryRounds = [];       // GET /api/library/rounds cache
@@ -497,6 +503,8 @@ function setList(el, html){
 
 function render(s){
   state = s;
+  setTheme(s.theme);
+  if ($("theme-pick").value !== s.theme) $("theme-pick").value = s.theme;
   $("code").textContent = s.code;
   const st = s.state;
   $("state-label").textContent = STATE_LABELS[st] || st;
@@ -527,7 +535,7 @@ function render(s){
     const speedRange = s.speed_scoring && q.type === "mc" ? ` (${Math.ceil(q.points/2)}–${q.points} by speed)` : "";
     $("q-points-label").textContent = `${q.points} points${speedRange}`;
     setList($("q-opts"), (q.options||[]).map((o,i)=>`<div>${optionLetter(i)}. ${esc(o)}</div>`).join(""));
-    $("answered-count").textContent = `${s.answered_count} of ${s.teams.length} squads reported`;
+    $("answered-count").textContent = `${s.answered_count} of ${s.teams.length} ${word("units")} ${word("answered")}`;
     // peek: answer only in JS memory, injected on hold
     const peek = $("peek");
     peek.dataset.answer = q.answer || "";

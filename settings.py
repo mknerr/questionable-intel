@@ -43,6 +43,10 @@ _FIELD_TO_KEY = {
     "api_key": "llm.api_key",
 }
 
+# Look and wording of every page. Ids match THEMES in static/theme.js.
+THEMES = ("army", "classic")
+_THEME_KEY = "ui.theme"
+
 _KNOWN_FIELDS = {"provider", "base_url", "model", "api_key"}
 
 
@@ -306,3 +310,26 @@ def save(db_path: str, updates: dict) -> dict:
     finally:
         conn.close()
     return resolve(db_path)
+
+
+def get_theme(db_path: str) -> str:
+    """The theme every page uses; an unset or unknown value means the default."""
+    theme = _read_overrides(db_path).get(_THEME_KEY)
+    return theme if theme in THEMES else THEMES[0]
+
+
+def set_theme(db_path: str, theme: object) -> str | None:
+    """Store the theme for the whole server. Returns an error message or None."""
+    if theme not in THEMES:
+        return "unknown theme"
+    conn = db.connect(db_path)
+    try:
+        conn.execute(
+            "INSERT INTO app_settings(key, value, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value, "
+            "updated_at = excluded.updated_at",
+            (_THEME_KEY, theme, time.time()))
+        conn.commit()
+    finally:
+        conn.close()
+    return None
